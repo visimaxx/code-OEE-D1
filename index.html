@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    <link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>توقفات الآلة Code OEE (D1)</title>
+  <style>
+    body {
+      font-family: 'Tahoma', sans-serif;
+      background: linear-gradient(to bottom right, #e9f0f5, #f5f7fa);
+      margin: 0;
+      padding: 20px;
+      color: #222;
+      direction: rtl;
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 20px;
+    }
+
+    .container {
+      max-width: 650px;
+      margin: auto;
+      background: #fff;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    select, input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+
+    input:focus, select:focus {
+      border-color: #007bff;
+      outline: none;
+      box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      color: white;
+      font-weight: bold;
+    }
+
+    #btn-stop { background-color: #e63946; }
+    #btn-test { background-color: #f4a261; }
+    #btn-prod { background-color: #2a9d8f; }
+    #btn-stop:hover { background-color: #c71c2b; }
+    #btn-test:hover { background-color: #e07a27; }
+    #btn-prod:hover { background-color: #21867a; }
+
+    .status {
+      text-align: center;
+      padding: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 8px;
+      color: white;
+      margin-top: 20px;
+      transition: 0.3s;
+    }
+    .status.down { background: linear-gradient(to right, #ffa366, #ff7f50); color: #fff3e0; }
+    .status.test { background: #ffca3a; color: #222; }
+    .status.prod { background: #2a9d8f; }
+
+    .log { margin-top: 25px; }
+    .log-entry {
+      background: #f0f0f0;
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 10px;
+      border-right: 5px solid #007bff;
+    }
+
+    .buttons-bottom {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .clear-btn { background: #dc3545; }
+    .clear-btn:hover { background: #b02a37; }
+    .download-btn { background: #007bff; }
+    .download-btn:hover { background: #0056b3; }
+
+    @media (max-width: 600px) {
+      .buttons-bottom { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>📊 توقفات الآلة Code OEE (D1)</h1>
+
+    <label for="downtime-code">كود التوقف (إجباري):</label>
+    <select id="downtime-code" required>
+      <option value="">-- اختر كود التوقف --</option>
+      <option value="D1">D1 - عطل ميكانيكي</option>
+      <option value="D2">D2 - عطل كهربائي</option>
+      <option value="D3">D3 - عطل في ضغط الهواء</option>
+      <option value="D4">D4 - توقف مخطط للصيانة</option>
+    </select>
+
+    <label for="comment">🧰 اكتب إسم الآلة الخاصة بك (إجباري):</label>
+    <input type="text" id="comment" placeholder="مثال: Machine CABLAGE-AL1234" required>
+
+    <button id="btn-stop">🔴 توقف</button>
+    <button id="btn-prod">🟢 تشغيل إنتاج</button>
+
+    <div id="machine-status" class="status down">🔶 الآلة متوقفة</div>
+
+    <div class="log">
+      <h3>🧾 سجل الأحداث:</h3>
+      <div class="buttons-bottom">
+        <button id="btn-clear" class="clear-btn">🗑️ مسح السجل</button>
+        <button id="btn-download" class="download-btn">📥 تحميل السجل (Excel)</button>
+        <button id="btn-share" class="download-btn">📤 مشاركة السجل</button>
+      </div>
+      <div id="log-container"></div>
+    </div>
+  </div>
+
+  <script>
+    const logContainer = document.getElementById("log-container");
+    const machineStatus = document.getElementById("machine-status");
+
+    window.onload = function () {
+      const savedLogs = JSON.parse(localStorage.getItem("machineLogs")) || [];
+      savedLogs.forEach(log => addLogToScreen(log.time, log.text, log.colorClass));
+    };
+
+    function addLogToScreen(time, statusText, colorClass) {
+      const entry = document.createElement("div");
+      entry.classList.add("log-entry");
+      entry.innerHTML = `<strong>${time}</strong> — ${statusText}`;
+      logContainer.prepend(entry);
+      machineStatus.textContent = statusText;
+      machineStatus.className = "status " + colorClass;
+    }
+
+    function logEvent(statusText, colorClass) {
+      const now = new Date().toLocaleString();
+      addLogToScreen(now, statusText, colorClass);
+      const savedLogs = JSON.parse(localStorage.getItem("machineLogs")) || [];
+      savedLogs.unshift({ time: now, text: statusText, colorClass });
+      localStorage.setItem("machineLogs", JSON.stringify(savedLogs));
+    }
+
+    function validateInputs(requireCode = true) {
+      const code = document.getElementById("downtime-code").value;
+      const machine = document.getElementById("comment").value.trim();
+      if (requireCode && !code) { alert("⚠️ من فضلك اختر كود التوقف أولاً!"); return false; }
+      if (!machine) { alert("⚠️ من فضلك اكتب اسم الآلة قبل المتابعة!"); return false; }
+      return { code, machine };
+    }
+
+    document.getElementById("btn-stop").onclick = () => {
+      const inputs = validateInputs(true);
+      if (!inputs) return;
+      const { code, machine } = inputs;
+      logEvent(`🔶 توقف (${code}) — الآلة: ${machine}`, "down");
+      document.getElementById("comment").value = "";
+    };
+
+    document.getElementById("btn-prod").onclick = () => {
+      const inputs = validateInputs(false);
+      if (!inputs) return;
+      const { machine } = inputs;
+      logEvent(`🟢 تشغيل إنتاج — الآلة: ${machine}`, "prod");
+      document.getElementById("comment").value = "";
+    };
+
+    document.getElementById("btn-clear").onclick = () => {
+      if (confirm("هل أنت متأكد أنك تريد مسح جميع السجلات؟")) {
+        localStorage.removeItem("machineLogs");
+        logContainer.innerHTML = "";
+        machineStatus.textContent = "🔶 الآلة متوقفة";
+        machineStatus.className = "status down";
+      }
+    };
+
+    // تحميل CSV
+    document.getElementById("btn-download").onclick = () => {
+      const savedLogs = JSON.parse(localStorage.getItem("machineLogs")) || [];
+      if (savedLogs.length === 0) { alert("⚠️ لا يوجد سجل لتحميله!"); return; }
+      let csvContent = "التاريخ والوقت,الحدث\n";
+      savedLogs.forEach(log => { csvContent += `"${log.time}","${log.text}"\n`; });
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "سجل_توقفات_الآلة.csv";
+      link.click();
+    };
+
+    // مشاركة CSV
+    document.getElementById("btn-share").onclick = () => {
+      const savedLogs = JSON.parse(localStorage.getItem("machineLogs")) || [];
+      if (savedLogs.length === 0) { alert("⚠️ لا يوجد سجل للمشاركة!"); return; }
+      let csvContent = "التاريخ والوقت,الحدث\n";
+      savedLogs.forEach(log => { csvContent += `"${log.time}","${log.text}"\n`; });
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const file = new File([blob], "سجل_توقفات_الآلة.csv", { type: "text/csv" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "سجل توقفات الآلة", text: "إرسال سجل توقفات الآلة" })
+        .catch(err => alert("❌ حدث خطأ أثناء المشاركة: " + err));
+      } else {
+        alert("⚠️ المشاركة غير مدعومة في هذا المتصفح، يرجى تحميل الملف أولاً.");
+      }
+    };
+  </script>
+
+</body>
+</html>
+    <script  src="./script.js"></script>
+
+  </body>
+  
+</html>
